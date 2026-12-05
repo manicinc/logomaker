@@ -30,9 +30,9 @@
         "conventional-changelog-cli": "^5.0.0",
         "cz-conventional-changelog": "^3.3.0",
         "electron": "^29.1.5",
-        "electron-builder": "^24.13.3",
+        "electron-builder": "^26.18.0",
         "electron-log": "^5.3.3",
-        "electron-updater": "^6.6.2",
+        "electron-updater": "^6.8.11",
         "http-server": "^14.1.1",
         "standard-version": "^9.5.0"
     },
