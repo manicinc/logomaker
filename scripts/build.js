@@ -208,6 +208,15 @@ function _getChunkIdForBuildCheck(familyName) {
             logBuildInfo(`Copying fonts.json...`);
             fs.copyFileSync(fontsJsonPath, destFontsJson); // Copy URL-based metadata
 
+            const previewSrc = path.join(projectRoot, 'docs', 'preview.png');
+            if (fs.existsSync(previewSrc)) {
+                fs.copyFileSync(previewSrc, path.join(distDir, 'preview.png'));
+            }
+            const cnameSrc = path.join(projectRoot, 'CNAME');
+            if (fs.existsSync(cnameSrc)) {
+                logBuildInfo('Copying CNAME for custom GitHub Pages domain...');
+                fs.copyFileSync(cnameSrc, path.join(distDir, 'CNAME'));
+            }
             fs.writeFileSync(path.join(distDir, '.nojekyll'), ''); // For GitHub Pages
             logBuildSuccess('Deploy-specific assets processed.');
 

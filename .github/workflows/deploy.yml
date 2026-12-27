@@ -4,8 +4,8 @@ name: Bump Version, Build & Release Electron App
 
 on:
   push:
-    branches:
-      - master # Or 'main'
+    tags:
+      - 'v*'
   workflow_dispatch:
 
 permissions:
