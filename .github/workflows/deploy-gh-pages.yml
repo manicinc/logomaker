@@ -30,6 +30,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           lfs: true # Make sure LFS files are available if needed for build
+          persist-credentials: false
 
       - name: Install Git LFS
         run: |

@@ -22,21 +22,10 @@ See the complete workflow in: [.github/workflows/deploy-gh-pages.yml](deploy-gh-
 
 ## Electron App Release
 
-There are two available workflows for releasing the Electron application:
+Desktop builds for Windows, macOS, and Linux are handled by [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml):
 
-### 1. Manual Trigger Release
-
-This workflow is triggered manually and uses the version already in `package.json`.
-
-#### Workflow File:
-See the complete workflow in: [.github/workflows/release.yml](release.yml)
-
-### 2. Automated Versioning Release
-
-This workflow runs on push to `master` and uses `standard-version` to automatically bump the version.
-
-#### Workflow File:
-See the complete workflow in: [.github/workflows/deploy.yml](deploy.yml)
+1. **Tag Trigger (`v*`)**: Pushing a semver tag (such as `v0.1.6` created locally via `npm run release` and `git push --follow-tags`) validates the tag, creates the GitHub Release once if absent, and builds/uploads installers sequentially across macOS, Linux, and Windows.
+2. **Manual Dispatch (`workflow_dispatch`)**: Running **Bump Version, Build & Release Electron App** from the Actions tab bumps `package.json` and `CHANGELOG.md` via `standard-version` (`patch`, `minor`, or `major`), pushes the commit and `v*` tag, creates the GitHub Release, and builds/uploads installers from that newly created tag. Regular pushes to `master` deploy GitHub Pages only and do not trigger Electron release builds.
 
 ## Build Process
 

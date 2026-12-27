@@ -1,100 +1,106 @@
-# .github/workflows/release.yml
-
 name: Bump Version, Build & Release Electron App
 
 on:
   push:
-    branches:
-      - master # Or 'main'
+    tags:
+      - 'v*'
   workflow_dispatch:
+    inputs:
+      release_as:
+        description: 'Version bump level when manually dispatched'
+        required: false
+        default: 'patch'
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
 
 permissions:
-  contents: write # NEEDED for standard-version to commit/tag & electron-builder to release
-  actions: write
-  # pages: write    # Add back if deploying pages in same workflow
-  # id-token: write # Add back if deploying pages in same workflow
+  contents: write
 
 jobs:
-  release:
-    # Prevent multiple concurrent release builds for the same ref
+  prepare_release:
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}
       cancel-in-progress: true
-
-    runs-on: ubuntu-latest # Run versioning/tagging/committing on one OS (Linux is fine)
-
+    runs-on: ubuntu-latest
+    outputs:
+      release_tag: ${{ steps.resolve_tag.outputs.release_tag }}
     steps:
-      # 1. Checkout code (fetch all history for standard-version)
       - name: Check out Git repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # Fetch all history for standard-version to analyze commits
+          fetch-depth: 0
           lfs: true
-          # Use a token with write access if needed for pushing commit/tag
-          # token: ${{ secrets.YOUR_PAT_OR_APP_TOKEN }} # OPTIONAL: Use if default GITHUB_TOKEN lacks push rights
 
-      # 2. Install Git LFS
       - name: Install Git LFS
         run: |
           git lfs install
           git lfs pull
 
-      # 3. Setup Node.js
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: 'npm'
 
-      # 4. Install All Dependencies (including devDeps for standard-version)
       - name: Install Dependencies
+        if: github.event_name == 'workflow_dispatch'
         run: npm ci
 
-      # --- Configure Git ---
-      # Needed for standard-version to commit the version bump
-      - name: Configure Git User
+      - name: Bump version and push tag on manual dispatch
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_AS: ${{ inputs.release_as || 'patch' }}
+          TARGET_BRANCH: ${{ github.ref_name }}
         run: |
+          case "$RELEASE_AS" in
+            patch|minor|major) ;;
+            *) echo "::error::Invalid release_as value"; exit 1 ;;
+          esac
           git config user.name "GitHub Action Bot"
-          git config user.email "action-bot@github.com" # Or a no-reply email
+          git config user.email "action-bot@github.com"
+          npx standard-version --commit-all --release-as "$RELEASE_AS"
+          git push --follow-tags origin "HEAD:refs/heads/$TARGET_BRANCH"
 
-      # --- Version Bump & Changelog ---
-      # Run standard-version: bumps version, updates CHANGELOG, commits, tags
-      # It will automatically detect the next version based on conventional commits.
-      # It only runs if there are feat/fix/BREAKING commits since the last tag.
-      - name: Bump version and create changelog
-        run: npx standard-version --commit-all --release-as patch # Use patch | minor | major or let it detect based on commits
-        # OR simply: npx standard-version # To let it auto-detect bump level
-        # Add --skip.changelog=true if you don't want CHANGELOG.md updated
+      - name: Resolve and validate release tag
+        id: resolve_tag
         env:
-           # Use default token which *should* have push rights for commits/tags
-           # If branch protection prevents this, use a PAT/App token via secrets
-           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      # --- Push Changes & Tag ---
-      # Push the commit created by standard-version and the new tag
-      - name: Push changes and tag
-        run: git push --follow-tags origin ${{ github.ref }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # Use token for push rights
-
-      # --- Build & Release Electron App using electron-builder ---
-      # Use a separate job for multi-platform builds, triggered after versioning
-      # OR build directly here if only targeting one platform or using cross-compilation setup
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            VERSION=$(node -p "require('./package.json').version")
+            TAG="v${VERSION}"
+          else
+            TAG="$REF_NAME"
+          fi
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::Tag '$TAG' is not a valid semver v* tag."
+            exit 1
+          fi
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "$TAG" --generate-notes
+          fi
+          printf 'release_tag=%s\n' "$TAG" >> "$GITHUB_OUTPUT"
 
   build_and_publish:
-    needs: release # Run after versioning/tagging/pushing is done
+    needs: prepare_release
     strategy:
+      max-parallel: 1
       matrix:
-        os: [macos-latest, ubuntu-latest, windows-latest] # Build on all platforms
+        os: [macos-latest, ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-
     steps:
-      # Checkout the specific commit/tag created by standard-version (or just the latest)
-      - name: Check out Git repository
+      - name: Check out release tag
         uses: actions/checkout@v4
         with:
+          ref: ${{ needs.prepare_release.outputs.release_tag }}
           lfs: true
-          # No need to fetch full depth here usually
+          persist-credentials: false
 
       - name: Install Git LFS
         run: |
@@ -110,25 +116,10 @@ jobs:
       - name: Install Dependencies
         run: npm ci
 
-      # Build the portable web content needed for Electron
       - name: Build Portable Web App Content
         run: npm run build:portable
 
-      # Build and Publish the Electron App for the current matrix OS
       - name: Build and Publish Electron Application
-        run: npm run release:electron # This runs 'electron-builder --publish always'
+        run: npm run release:electron
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }} # Needed by electron-builder to upload assets
-
-          # Important Note: By default, electron-builder running on multiple OS in parallel
-          # might try to create the *same* GitHub release tag/name multiple times, causing errors.
-          # Solutions:
-          # 1) (Recommended) Use a tool/action like `ncipollo/release-action` AFTER all builds
-          #    to create ONE release and upload all artifacts to it.
-          # 2) Configure electron-builder cleverly (e.g., use draft releases and only publish the final one).
-          # 3) Build on ONE OS and rely on electron-builder's cross-compilation (less reliable).
-          #
-          # For simplicity NOW, this workflow lets each OS job try to publish. The FIRST one
-          # will create the release, subsequent ones might fail to create the release but should
-          # still succeed in uploading their platform-specific asset to the *existing* release
-          # created by the first job. Check electron-builder logs if issues arise.
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

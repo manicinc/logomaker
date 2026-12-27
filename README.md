@@ -8,7 +8,7 @@ This project is more than just a tool; it's a **Human+AI collaborative coding ex
 
 **Every single function** was written by a LLM using their respective web UIs (no CLI or API), testing how each organization implements conversational memory and meta-analysis to give appropriate responses, and what their limitations were.
 
-See the [Technical Deep Dive](https://manic.agency/blog/logomaker-an-experiment-in-human-computer-interaction-vibe-coding).
+See the [Technical Deep Dive](https://manic.agency/blog/thinkpieces/logomaker-an-experiment-in-human-computer-interaction-vibe-coding).
 
 ---
 
@@ -59,7 +59,7 @@ From conception, this was designed as a lightweight client-side application. Whi
 
 ```bash
 # 1. Clone the repository
-git clone [https://github.com/manicinc/logomaker.git](https://github.com/manicinc/logomaker.git)
+git clone https://github.com/manicinc/logomaker.git
 cd logomaker
 
 # 2. Pull Git LFS files (the fonts) - CRITICAL STEP

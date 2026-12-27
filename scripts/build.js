@@ -27,6 +27,15 @@ const logBuildError = (msg, err) => console.error(`[Build:${target}] [ERROR] ${m
 const logBuildSuccess = (msg) => console.log(`[Build:${target}] ✅ ${msg}`);
 const logBuildInfo = (msg) => console.log(`[Build:${target} INFO] ${msg}`);
 
+// --- Helper Function: copyRegularFile (rejects symlinks) ---
+function copyRegularFile(src, dest) {
+    const stat = fs.lstatSync(src);
+    if (stat.isSymbolicLink() || !stat.isFile()) {
+        throw new Error(`Refusing to copy non-regular or symlinked file: ${src}`);
+    }
+    fs.copyFileSync(src, dest);
+}
+
 // --- Helper Function: copyDirRecursive ---
 function copyDirRecursive(src, dest) {
     // ... (keep existing copyDirRecursive function - no changes needed here) ...
@@ -208,6 +217,15 @@ function _getChunkIdForBuildCheck(familyName) {
             logBuildInfo(`Copying fonts.json...`);
             fs.copyFileSync(fontsJsonPath, destFontsJson); // Copy URL-based metadata
 
+            const previewSrc = path.join(projectRoot, 'docs', 'preview.png');
+            if (fs.existsSync(previewSrc)) {
+                copyRegularFile(previewSrc, path.join(distDir, 'preview.png'));
+            }
+            const cnameSrc = path.join(projectRoot, 'CNAME');
+            if (fs.existsSync(cnameSrc)) {
+                logBuildInfo('Copying CNAME for custom GitHub Pages domain...');
+                copyRegularFile(cnameSrc, path.join(distDir, 'CNAME'));
+            }
             fs.writeFileSync(path.join(distDir, '.nojekyll'), ''); // For GitHub Pages
             logBuildSuccess('Deploy-specific assets processed.');
 
