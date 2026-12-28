@@ -1,6 +1,6 @@
 # Logomaker: Portable, Offline Logos with Self-Managed Fonts Library (An Experiment in ✨ Vibe Coding ✨ and Human-Computer Interaction)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE) [![Live Demo](https://img.shields.io/badge/Live_Demo-Online-brightgreen)](https://manicinc.github.io/logomaker/) [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-ff69b4)](https://github.com/sponsors/manicinc)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE) [![Live Demo](https://img.shields.io/badge/Live_Demo-Online-brightgreen)](https://logomaker.tools/) [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-ff69b4)](https://github.com/sponsors/manicinc)
 
 Logomaker is a free, open-source, zero-dependency client-side logo generator featuring ~400 fonts, dynamic effects, and versatile export options. Designed for **portability** and offering an **offline-first option**, it leverages an optimized build process with intelligent font loading, allowing users to easily manage a large font library, in any type of web service. Released for desktop as an Electron app.
 
@@ -34,7 +34,7 @@ Choose the version that best suits your needs:
 
 The fastest way to get started online. Experience the web-optimized version with dynamic font loading and reliable SVG export.
 
-➡️ **[Try Logomaker Online Now!](https://manicinc.github.io/logomaker/)**
+➡️ **[Try Logomaker Online Now!](https://logomaker.tools/)** (also accessible at [icons.tools](https://icons.tools/))
 * Uses the optimized `deploy` build (`dist/github-pages`).
 * Loads a small `index.json` (~100KB) initially.
 * Fetches font data chunks (`*.json`, now containing both URL and Base64 data) on demand as you select fonts. Chunks are cached in IndexedDB.
